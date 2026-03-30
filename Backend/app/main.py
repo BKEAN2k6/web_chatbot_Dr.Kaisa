@@ -90,8 +90,17 @@ def chat(req: ChatRequest):
     if not user_message:
         raise HTTPException(status_code=400, detail="Empty user message")
 
-    vector_store_id = ensure_vector_store()
-    answer = generate_answer(user_message, vector_store_id)
+    # Chuyển toàn bộ lịch sử sang dạng dict để gửi cho OpenAI
+    messages_list = [
+        {"role": m.role, "content": m.content}
+        for m in req.messages
+    ]
+
+    try:
+        vector_store_id = ensure_vector_store()
+        answer = generate_answer(messages_list, vector_store_id)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"AI error: {str(e)}")
 
     return ChatResponse(
         answer=answer,

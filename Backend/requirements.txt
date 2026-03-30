@@ -1,5 +1,6 @@
 fastapi
 uvicorn[standard]
+gunicorn
 python-multipart
 pydantic
 requests
@@ -8,3 +9,4 @@ pypdf
 python-docx
 sqlalchemy
 openai
+python-dotenv

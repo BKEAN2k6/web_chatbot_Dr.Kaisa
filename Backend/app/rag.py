@@ -57,23 +57,46 @@ def wait_until_file_ready(vector_store_id: str, vector_store_file_id: str):
         time.sleep(2)
 
 
-def generate_answer(question: str, vector_store_id: str) -> str:
-    response = client.responses.create(
-        model="gpt-4.1-mini",
-        input=[
-            {
-                "role": "user",
-                "content": question
-            }
-        ],
-        tools=[
-            {
-                "type": "file_search",
-                "vector_store_ids": [vector_store_id]
-            }
-        ]
+def generate_answer(messages: list, vector_store_id: str) -> str:
+    """
+    Sử dụng OpenAI Assistants API để thực hiện File Search.
+    """
+    # 1. Tạo một Assistant tạm thời (hoặc bạn có thể tạo một lần duy nhất)
+    assistant = client.beta.assistants.create(
+        name="Education Assistant",
+        instructions="You are an education expert. Answer questions based on the provided documents.",
+        model="gpt-4o-mini",
+        tools=[{"type": "file_search"}],
+        tool_resources={"file_search": {"vector_store_ids": [vector_store_id]}}
     )
-    return response.output_text
+
+    # 2. Tạo Thread và thêm tin nhắn
+    thread = client.beta.threads.create()
+    
+    for msg in messages:
+        client.beta.threads.messages.create(
+            thread_id=thread.id,
+            role=msg["role"],
+            content=msg["content"]
+        )
+
+    # 3. Chạy (Run) Assistant
+    run = client.beta.threads.runs.create_and_poll(
+        thread_id=thread.id,
+        assistant_id=assistant.id
+    )
+
+    if run.status == 'completed':
+        msgs = client.beta.threads.messages.list(thread_id=thread.id)
+        # Lấy nội dung tin nhắn mới nhất từ Assistant
+        for m in msgs:
+            if m.role == "assistant":
+                # Xóa assistant tạm sau khi dùng xong để tránh rác (optional)
+                client.beta.assistants.delete(assistant.id)
+                return m.content[0].text.value
+    
+    client.beta.assistants.delete(assistant.id)
+    return "Xin lỗi, tôi không thể tìm thấy câu trả lời."
 
 
 def delete_document_chunks(document_id: str):

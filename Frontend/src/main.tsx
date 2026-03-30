@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React, { useState } from "react";
 import { createRoot } from "react-dom/client";
 import "./index.css";
@@ -8,7 +9,8 @@ type Msg = {
   content: string;
 };
 
-const API_BASE = "http://127.0.0.1:8000";
+// Khi deploy, link này sẽ được thay bằng link của Backend thật (ví dụ: https://my-backend.onrender.com)
+const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000";
 
 export default function App() {
   const [messages, setMessages] = useState<Msg[]>([
@@ -39,7 +41,7 @@ export default function App() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Upload failed");
+      if (!res.ok) throw new Error(data.detail || "Upload failed");
 
       setStatus(`Uploaded ${data.uploaded.length} file(s) successfully.`);
     } catch (error: any) {
@@ -68,7 +70,7 @@ export default function App() {
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Chat failed");
+      if (!res.ok) throw new Error(data.detail || "Chat failed");
 
       setMessages([...next, { role: "assistant", content: data.answer }]);
     } catch (error: any) {
@@ -94,7 +96,6 @@ export default function App() {
             {uploading ? "Uploading..." : "Upload research files"}
             <input
               type="file"
-              multiple
               onChange={(e) => handleUpload(e.target.files)}
               hidden
             />
